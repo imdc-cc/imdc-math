@@ -1,0 +1,21 @@
+{
+  "action": "Action",
+  "calculate": "Calculate over this view",
+  "checking": "Checking the release…",
+  "count": "{count, plural, one {1 result row} other {{count} result rows}}",
+  "find": "Find source row",
+  "mapping": "Propose a staging rule",
+  "prompt": "Editable prompt",
+  "propose": "Generate proposal",
+  "release": "{table} · Release {release}",
+  "review_link": "Review suggested change in Operations",
+  "row_id": "Release row ID",
+  "run": "Calculate",
+  "seed": "Propose a seed correction",
+  "source": "Correct a reviewed source row",
+  "source_link": "Open source reviewer at row {row}",
+  "sql": "Executed SQL",
+  "title": "Local DeepSeek",
+  "truncated": "Showing a bounded preview of the result.",
+  "working": "Working on this view…"
+}
