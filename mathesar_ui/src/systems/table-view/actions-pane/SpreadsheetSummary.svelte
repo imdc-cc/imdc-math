@@ -8,6 +8,7 @@
 
   const tabularData = getTabularDataStoreFromContext();
   export let footer = false;
+  export let totalCount: number | undefined = undefined;
   export let refreshVersion = 0;
   let open = false;
   let offsets = [0];
@@ -37,8 +38,10 @@
   // A changed filter or grouping starts a fresh list of result groups.
   $: params, (offsets = [0]);
   $: offset = offsets[offsets.length - 1];
+  $: needsAggregate =
+    $summaryMeasure !== undefined || $grouping.entries.length > 0;
   $: result =
-    (open || (footer && $summaryMeasure !== undefined)) && refreshVersion >= 0
+    (open || (footer && needsAggregate)) && refreshVersion >= 0
       ? api.records.summarize({ ...params, offset }).run()
       : undefined;
 
@@ -48,14 +51,24 @@
 </script>
 
 {#if footer}
-  {#if $summaryMeasure !== undefined}
+  {#if !needsAggregate}
+    <div
+      class="footer-summary"
+      role="region"
+      aria-label="Filtered table summary"
+    >
+      Count <strong>{totalCount ?? '—'}</strong>
+    </div>
+  {:else}
     <div
       class="footer-summary"
       role="region"
       aria-label="Filtered table summary"
       tabindex="0"
     >
-      <b>{$processedColumns.get(String($summaryMeasure))?.column.name}</b>
+      {#if $summaryMeasure !== undefined}<b
+          >{$processedColumns.get(String($summaryMeasure))?.column.name}</b
+        >{/if}
       {#await result}
         <span>{$_('loading')}</span>
       {:then data}
@@ -64,13 +77,16 @@
             {#if group.keys.length}<b
                 >{group.keys.map((key) => key ?? 'NULL').join(' / ')}</b
               >{/if}
-            Count <strong>{group.count}</strong> · Sum
-            <strong>{group.sum ?? '—'}</strong>
-            · Avg
-            <strong
-              >{group.avg?.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1') ??
-                '—'}</strong
-            >
+            Count <strong>{group.count}</strong>
+            {#if $summaryMeasure !== undefined}
+              · Sum
+              <strong>{group.sum ?? '—'}</strong>
+              · Avg
+              <strong
+                >{group.avg?.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1') ??
+                  '—'}</strong
+              >
+            {/if}
           </span>
         {/each}
         {#if !data?.groups.length}<span>{$_('no_records_found')}</span>{/if}

@@ -159,7 +159,11 @@
     </div>
   </div>
 
-  {#if context === 'page'}<SpreadsheetSummary footer {refreshVersion} />{/if}
+  {#if context === 'page'}<SpreadsheetSummary
+      footer
+      totalCount={$totalCount}
+      {refreshVersion}
+    />{/if}
   <div class="status-pane-items-section">
     {#if $totalCount !== undefined}
       {#if context === 'page' && $pagination.size !== allRowsLimit}
