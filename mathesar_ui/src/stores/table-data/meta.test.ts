@@ -47,8 +47,10 @@ test('named configurations restore grid operations and bounded page size', () =>
 });
 
 test('table and bookmarked page sizes stay bounded', () => {
-  for (const size of tablePageSizes)
+  for (const size of tablePageSizes) {
     expect(Pagination.fromTerse([1, size]).size).toBe(size);
-  for (const size of [0, -1, 3000, Infinity])
+  }
+  for (const size of [0, -1, 3000, Infinity]) {
     expect(Pagination.fromTerse([1, size]).size).toBe(500);
+  }
 });
