@@ -326,6 +326,12 @@
   }
   textarea {
     resize: vertical;
+    color: #182630;
+    background: #fff;
+    border: 1px solid #8997a1;
+    border-radius: 4px;
+    line-height: 1.5;
+    color-scheme: light;
     padding: 0.5rem;
   }
   pre {

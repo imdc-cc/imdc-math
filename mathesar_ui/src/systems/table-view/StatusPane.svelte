@@ -8,9 +8,12 @@
   import { getTabularDataStoreFromContext } from '@mathesar/stores/table-data';
   import { getFirstEditableColumn } from '@mathesar/stores/table-data/processedColumns';
   import Pagination, {
+    allRowsLimit,
     tablePageSizes as pageSizeOptions,
   } from '@mathesar/utils/Pagination';
   import { Select, SpinnerButton } from '@mathesar-component-library';
+
+  import SpreadsheetSummary from './actions-pane/SpreadsheetSummary.svelte';
 
   const tabularData = getTabularDataStoreFromContext();
   const numberFormatter = new Intl.NumberFormat();
@@ -60,7 +63,22 @@
     return buttonState;
   })();
 
+  let refreshVersion = 0;
+  $: rowBudget = Math.min(
+    allRowsLimit,
+    Math.floor(100000 / Math.max(1, $processedColumns.size)),
+  );
+  $: canShowAll =
+    $totalCount !== undefined && $totalCount > 0 && $totalCount <= rowBudget;
+  $: if (
+    $pagination.size === allRowsLimit &&
+    $totalCount !== undefined &&
+    $totalCount > rowBudget
+  ) {
+    $pagination = new Pagination({ page: 1, size: 500 });
+  }
   function refresh() {
+    refreshVersion += 1;
     void $tabularData.refresh();
   }
 
@@ -141,8 +159,19 @@
     </div>
   </div>
 
+  {#if context === 'page'}<SpreadsheetSummary footer {refreshVersion} />{/if}
   <div class="status-pane-items-section">
     {#if $totalCount !== undefined}
+      {#if context === 'page' && $pagination.size !== allRowsLimit}
+        <button
+          class="all-rows"
+          disabled={!canShowAll}
+          title={`Show all matching rows in this grid (up to ${rowBudget.toLocaleString()} rows at this width). Filter a larger result first.`}
+          on:click={() => {
+            $pagination = new Pagination({ page: 1, size: allRowsLimit });
+          }}>Show all rows</button
+        >
+      {/if}
       <MiniPagination
         bind:pagination={$pagination}
         recordCount={$totalCount ?? 0}
@@ -157,7 +186,11 @@
         <div class="page-size-dropdown">
           <Select
             triggerAppearance="secondary"
-            options={pageSizeOptions}
+            options={$pagination.size === allRowsLimit
+              ? [...pageSizeOptions, allRowsLimit]
+              : pageSizeOptions}
+            getLabel={(n) =>
+              n === allRowsLimit ? 'All rows' : String(n ?? '')}
             value={$pagination.size}
             on:change={(e) => {
               $pagination = new Pagination({
@@ -178,7 +211,22 @@
 </div>
 
 <style lang="scss">
+  .all-rows {
+    white-space: nowrap;
+    color: inherit;
+    background: var(--color-bg-control);
+    border: 1px solid var(--color-border-control);
+    border-radius: 4px;
+    padding: 0.25rem 0.45rem;
+    cursor: pointer;
+  }
+  .all-rows:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
   .status-pane {
+    gap: 0.7rem;
+    flex-wrap: wrap;
     padding: var(--status-bar-padding);
     display: flex;
     align-items: center;
