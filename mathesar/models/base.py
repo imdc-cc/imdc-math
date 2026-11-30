@@ -293,6 +293,19 @@ class TableMetaData(BaseModel):
         ]
 
 
+class PrivateTableView(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    database = models.ForeignKey('Database', on_delete=models.CASCADE)
+    table_oid = models.PositiveBigIntegerField()
+    name = models.CharField(max_length=128)
+    state = models.TextField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "database", "table_oid", "name"], name="unique_private_table_view")
+        ]
+
+
 class Explorations(BaseModel):
     database = models.ForeignKey('Database', on_delete=models.CASCADE)
     name = models.CharField(max_length=128, unique=True)

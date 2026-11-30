@@ -15,6 +15,7 @@ from db.records import (
     patch_record_in_table,
     list_by_record_summaries,
 )
+from db.spreadsheet_summary import summarize_records
 from mathesar.rpc.decorators import mathesar_rpc_method
 from mathesar.rpc.utils import connect
 from mathesar.utils.columns import get_columns_meta_data
@@ -671,3 +672,14 @@ def list_summaries(
             linked_record_path=linked_record_path,
         )
     return RecordSummaryList.from_dict(record_info)
+
+
+@mathesar_rpc_method(name="records.summarize", auth="login")
+def summarize(
+    *, table_oid: int, database_id: int, measure: Optional[int] = None,
+    filter: Optional[Filter] = None, grouping: Optional[Grouping] = None,
+    offset: int = 0, **kwargs
+) -> dict:
+    """Count filtered records and optionally sum and average a numeric column per group."""
+    with connect(database_id, kwargs[REQUEST_KEY].user) as conn:
+        return summarize_records(conn, table_oid, measure, filter, grouping, offset)

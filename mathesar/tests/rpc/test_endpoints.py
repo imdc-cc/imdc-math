@@ -22,8 +22,13 @@ from mathesar.rpc import schemas
 from mathesar.rpc import servers
 from mathesar.rpc import tables
 from mathesar.rpc import users
+from mathesar.rpc.tables import views
 
 METHODS = [
+    (records.summarize, "records.summarize", [user_is_authenticated]),
+    (views.list_, "tables.views.list", [user_is_authenticated]),
+    (views.save, "tables.views.save", [user_is_authenticated]),
+    (views.delete, "tables.views.delete", [user_is_authenticated]),
     (
         analytics.disable,
         "analytics.disable",

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { _ } from 'svelte-i18n';
   import { router } from 'tinro';
 
@@ -37,8 +37,10 @@
 
   let sheetElement: HTMLElement;
 
-  $: ({ query } = $router);
-  $: meta = Meta.fromSerialization(query[metaSerializationQueryKey] ?? '');
+  // Accept existing bookmarked views. Newly edited or recalled filters stay
+  // in the signed-in page and private named views, outside shareable URLs.
+  $: incoming = $router.query[metaSerializationQueryKey] ?? '';
+  $: meta = Meta.fromSerialization(incoming);
   $: ({ currentRolePrivileges } = table.currentAccess);
   $: tabularData = new TabularData({
     database: table.schema.database,
@@ -63,18 +65,19 @@
     void activateFirstDataCell();
   }
 
-  function handleMetaSerializationChange(s: string) {
-    router.location.query.set(metaSerializationQueryKey, s);
+  onDestroy(() => tabularData.destroy());
+
+  function recall(event: CustomEvent<string>) {
+    tabularData.destroy();
+    meta = Meta.fromSerialization(event.detail);
   }
-  $: metaSerialization = tabularData.meta.serialization;
-  $: handleMetaSerializationChange($metaSerialization);
 </script>
 
 <svelte:head><title>{makeSimplePageTitle(table.name)}</title></svelte:head>
 
 <LayoutWithHeader fitViewport restrictWidth={false}>
   <div class="table-page">
-    <ActionsPane />
+    <ActionsPane on:recall={recall} />
     {#if $currentRolePrivileges.has('SELECT')}
       <WithModalRecordView>
         <div class="table-view-area">

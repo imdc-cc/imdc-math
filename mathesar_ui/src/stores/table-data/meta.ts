@@ -54,6 +54,7 @@ export interface MetaProps {
   filtering: Filtering;
   joining: Joining;
   hiddenColumns: HiddenColumns;
+  summaryMeasure?: number;
 }
 
 /** Adds default values. */
@@ -65,6 +66,7 @@ function getFullMetaProps(p?: Partial<MetaProps>): MetaProps {
     filtering: p?.filtering ?? new Filtering(),
     joining: p?.joining ?? new Joining(),
     hiddenColumns: p?.hiddenColumns ?? new HiddenColumns(),
+    summaryMeasure: p?.summaryMeasure,
   };
 }
 
@@ -75,6 +77,7 @@ export type TerseMetaProps = [
   TerseFiltering,
   TerseJoining,
   TerseHiddenColumns,
+  number?,
 ];
 
 export function makeMetaProps(t: TerseMetaProps): MetaProps {
@@ -85,12 +88,13 @@ export function makeMetaProps(t: TerseMetaProps): MetaProps {
     filtering: Filtering.fromTerse(t[3]),
     joining: Joining.fromTerse(t[4]),
     hiddenColumns: HiddenColumns.fromTerse(t[5]),
+    summaryMeasure: Number.isSafeInteger(t[6]) ? t[6] : undefined,
   };
 }
 
 export function makeTerseMetaProps(p?: Partial<MetaProps>): TerseMetaProps {
   const props = getFullMetaProps(p);
-  return [
+  const terse: TerseMetaProps = [
     props.pagination.terse(),
     props.sorting.terse(),
     props.grouping.terse(),
@@ -98,6 +102,8 @@ export function makeTerseMetaProps(p?: Partial<MetaProps>): TerseMetaProps {
     props.joining.terse(),
     props.hiddenColumns.terse(),
   ];
+  if (props.summaryMeasure !== undefined) terse.push(props.summaryMeasure);
+  return terse;
 }
 
 function serializeMetaProps(p: MetaProps): string {
@@ -136,6 +142,8 @@ export class Meta {
   joining: Writable<Joining>;
 
   hiddenColumns: Writable<HiddenColumns>;
+
+  summaryMeasure: Writable<number | undefined>;
 
   searchFuzzy: Writable<SearchFuzzy>;
 
@@ -201,6 +209,7 @@ export class Meta {
     this.filtering = writable(props.filtering);
     this.joining = writable(props.joining);
     this.hiddenColumns = writable(props.hiddenColumns);
+    this.summaryMeasure = writable(props.summaryMeasure);
     this.searchFuzzy = writable(new SearchFuzzy());
 
     this.rowsWithClientSideErrors = derived(
@@ -251,8 +260,17 @@ export class Meta {
         this.filtering,
         this.joining,
         this.hiddenColumns,
+        this.summaryMeasure,
       ],
-      ([pagination, sorting, grouping, filtering, joining, hiddenColumns]) => {
+      ([
+        pagination,
+        sorting,
+        grouping,
+        filtering,
+        joining,
+        hiddenColumns,
+        summaryMeasure,
+      ]) => {
         const serialization = serializeMetaProps({
           pagination,
           sorting,
@@ -260,6 +278,7 @@ export class Meta {
           filtering,
           joining,
           hiddenColumns,
+          summaryMeasure,
         });
         if (serialization === defaultMetaPropsSerialization) {
           // Avoid returning a serialization which only includes the empty data
@@ -290,7 +309,9 @@ export class Meta {
     );
 
     const { pagination } = this;
+    let initializing = true;
     function goToFirstPage() {
+      if (initializing) return;
       pagination.update(($p) => new Pagination({ size: $p.size, page: 1 }));
     }
 
@@ -302,6 +323,7 @@ export class Meta {
       this.filtering.subscribe(goToFirstPage),
       this.searchFuzzy.subscribe(goToFirstPage),
     );
+    initializing = false;
   }
 
   clearAllStatusesAndErrorsForRows(rowKeys: RowKey[]): void {

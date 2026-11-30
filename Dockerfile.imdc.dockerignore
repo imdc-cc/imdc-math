@@ -1,0 +1,13 @@
+**
+!mathesar_ui/
+!mathesar_ui/**
+mathesar_ui/node_modules/
+mathesar_ui/dist/
+!config/
+!config/**
+!db/
+!db/**
+!mathesar/
+!mathesar/**
+mathesar/static/mathesar/
+**/__pycache__/

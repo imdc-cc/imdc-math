@@ -182,6 +182,10 @@ export function filterJoinableTablesByMaxDepth(
   };
 }
 
+type ViewScope = { database_id: number; table_oid: number };
+
+export type SavedView = { name: string; state: string };
+
 export const tables = {
   list: rpcMethodTypeContainer<
     {
@@ -293,6 +297,12 @@ export const tables = {
     },
     Record<string, unknown>[]
   >(),
+
+  views: {
+    list: rpcMethodTypeContainer<ViewScope, SavedView[]>(),
+    save: rpcMethodTypeContainer<ViewScope & SavedView, void>(),
+    delete: rpcMethodTypeContainer<ViewScope & { name: string }, void>(),
+  },
 
   metadata: {
     list: rpcMethodTypeContainer<{ database_id: number }, TableMetadata[]>(),

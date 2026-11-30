@@ -30,7 +30,9 @@
   <AppendBreadcrumb item={{ type: 'table', database, schema, table }} />
 
   <Route path="/">
-    <TablePage {table} />
+    {#key `${database.id}/${table.oid}`}
+      <TablePage {table} />
+    {/key}
   </Route>
 
   <Route path="/:recordPk" let:meta>

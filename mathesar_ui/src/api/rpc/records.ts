@@ -91,6 +91,16 @@ export interface RecordsListParams {
   joined_columns?: { alias: string; join_path: JoinPath }[];
 }
 
+export interface SpreadsheetSummary {
+  groups: {
+    keys: (string | null)[];
+    count: number;
+    sum: string | null;
+    avg: string | null;
+  }[];
+  next_offset: number | null;
+}
+
 export interface RecordsSearchParams {
   database_id: number;
   table_oid: number;
@@ -175,6 +185,14 @@ export const records = {
   >(),
 
   list: rpcMethodTypeContainer<RecordsListParams, RecordsResponse>(),
+
+  summarize: rpcMethodTypeContainer<
+    Pick<
+      RecordsListParams,
+      'database_id' | 'table_oid' | 'filter' | 'grouping' | 'offset'
+    > & { measure?: number },
+    SpreadsheetSummary
+  >(),
 
   search: rpcMethodTypeContainer<RecordsSearchParams, RecordsResponse>(),
 

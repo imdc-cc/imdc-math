@@ -14,11 +14,14 @@
   } from '@mathesar/utils/tables';
   import { Icon, Tooltip } from '@mathesar-component-library';
 
+  import ImdcCalculation from './ImdcCalculation.svelte';
+  import PrivateViews from './PrivateViews.svelte';
   import TableFilter from './record-operations/filter/TableFilter.svelte';
   import GroupDropdown from './record-operations/group/GroupDropdown.svelte';
   import HideColumnsDropdown from './record-operations/hide/HideColumnsDropdown.svelte';
   import JoinDropdown from './record-operations/join/JoinDropdown.svelte';
   import SortDropdown from './record-operations/sort/SortDropdown.svelte';
+  import SpreadsheetSummary from './SpreadsheetSummary.svelte';
 
   const tabularData = getTabularDataStoreFromContext();
 
@@ -51,6 +54,9 @@
       <SortDropdown {sorting} />
       <GroupDropdown {grouping} />
       <HideColumnsDropdown {hiddenColumns} />
+      <SpreadsheetSummary />
+      <PrivateViews on:recall />
+      <ImdcCalculation />
       {#if !isView}
         <JoinDropdown />
       {/if}
@@ -91,11 +97,9 @@
   .quick-access {
     --badge-font-size: var(--sm1);
     display: flex;
-    flex-direction: row;
-
-    > :global(* + *) {
-      margin-left: 0.5rem;
-    }
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    max-width: max(10rem, calc(100vw - 24rem));
   }
 
   .no-pk-warning {

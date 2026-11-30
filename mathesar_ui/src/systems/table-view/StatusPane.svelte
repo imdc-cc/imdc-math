@@ -7,12 +7,13 @@
   import { iconAddNew } from '@mathesar/icons';
   import { getTabularDataStoreFromContext } from '@mathesar/stores/table-data';
   import { getFirstEditableColumn } from '@mathesar/stores/table-data/processedColumns';
-  import Pagination from '@mathesar/utils/Pagination';
+  import Pagination, {
+    tablePageSizes as pageSizeOptions,
+  } from '@mathesar/utils/Pagination';
   import { Select, SpinnerButton } from '@mathesar-component-library';
 
   const tabularData = getTabularDataStoreFromContext();
   const numberFormatter = new Intl.NumberFormat();
-  const pageSizeOptions = [10, 50, 100, 500];
   const breakpoints = {
     miniPaginationDropdownIndicator: 430,
     newAndUnsavedRecordCounts: 450,
@@ -160,7 +161,7 @@
             value={$pagination.size}
             on:change={(e) => {
               $pagination = new Pagination({
-                ...$pagination,
+                page: 1,
                 size: e.detail,
               });
             }}

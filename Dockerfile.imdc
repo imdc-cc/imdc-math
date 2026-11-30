@@ -1,0 +1,13 @@
+FROM node:18-bookworm-slim AS ui
+WORKDIR /src/mathesar_ui
+COPY mathesar_ui/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY mathesar_ui/ ./
+RUN npm run build
+
+FROM mathesar/mathesar:0.12.0
+WORKDIR /code
+COPY config/ config/
+COPY db/ db/
+COPY mathesar/ mathesar/
+COPY --from=ui /src/mathesar/static/mathesar/ mathesar/static/mathesar/

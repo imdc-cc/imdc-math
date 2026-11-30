@@ -1,3 +1,4 @@
+export const tablePageSizes = [10, 50, 100, 500, 1000, 2000];
 const DEFAULT_PAGE_SIZE = 500;
 
 /**
@@ -39,8 +40,8 @@ export default class Pagination {
 
   static fromTerse(terse: TersePagination): Pagination {
     return new Pagination({
-      page: terse[0],
-      size: terse[1],
+      page: Number.isSafeInteger(terse[0]) && terse[0] > 0 ? terse[0] : 1,
+      size: tablePageSizes.includes(terse[1]) ? terse[1] : DEFAULT_PAGE_SIZE,
     });
   }
 
