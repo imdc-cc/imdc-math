@@ -1,12 +1,14 @@
 from django.urls import include, path, re_path
 
 from mathesar import views
+from mathesar.views.imdc_calculation import calculation
 from mathesar.views.installation.decorators import installation_complete, installation_incomplete
 from mathesar.views.installation.complete_installation import CompleteInstallationFormView
 from mathesar.views.users.login import MathesarLoginView
 from mathesar.views.users.password_reset import MathesarPasswordResetConfirmView
 
 urlpatterns = [
+    path('api/imdc/calculation/', calculation, name='imdc_calculation'),
     path('api/rpc/v0/', views.MathesarRPCEntryPoint.as_view()),
     path('api/db/v0/data_files/', views.data_files.list_or_create_data_file, name='list_or_create_data_file'),
     path('api/db/v0/data_files/<int:data_file_id>/', views.data_files.get_or_patch_data_file, name='get_or_patch_data_file'),
