@@ -1,0 +1,1 @@
+Read the [workspace agent guide](../AGENTS.md) before working in this repository. In a standalone checkout, obtain the guide from `openwebui-data-docs/AGENTS.md` in the Studio Operations release repository or ask the owner for a copy before proceeding.
