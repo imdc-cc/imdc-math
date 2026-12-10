@@ -20,6 +20,16 @@
   $: ({ displayRowDescriptors } = display);
 
   export let api: SheetVirtualRowsApi;
+  export let lastRenderedIndex: number;
+  $: ({ nextBatch } = recordsData);
+  $: if (
+    $nextBatch === 'ready' &&
+    !$newRecords.length &&
+    lastRenderedIndex >= 0 &&
+    lastRenderedIndex >= $displayRowDescriptors.length - 4
+  ) {
+    void recordsData.loadNextBatch();
+  }
 
   let initialSorting: Sorting;
   let initialFiltering: Filtering;

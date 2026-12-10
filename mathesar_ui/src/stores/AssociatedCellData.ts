@@ -100,8 +100,14 @@ export default class AssociatedCellData<T>
     this.fetched.set(values);
   }
 
-  setFetchedValuesFromPrimitive(values: PrimitiveValuesForSheet<T>): void {
-    this.setFetchedValues(buildAssociatedCellValuesForSheet(values));
+  setFetchedValuesFromPrimitive(
+    values: PrimitiveValuesForSheet<T>,
+    append = false,
+  ): void {
+    const incoming = buildAssociatedCellValuesForSheet(values);
+    this.fetched.update((previous) =>
+      append ? mergeAssociatedValuesForSheet(previous, incoming) : incoming,
+    );
   }
 
   addBespokeValues(additional: AssociatedCellValuesForSheet<T>): void {

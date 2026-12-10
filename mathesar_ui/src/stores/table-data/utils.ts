@@ -268,11 +268,34 @@ function buildGroup(apiGroup: ApiGroup): RecordGroup {
 
 export function buildGrouping(
   apiGrouping: ApiGroupingResponse,
+  previous?: RecordGrouping,
+  offset = 0,
 ): RecordGrouping {
+  const groups = [...(previous?.groups ?? [])];
+  for (const apiGroup of apiGrouping.groups ?? []) {
+    const group = buildGroup(apiGroup);
+    const resultIndices = group.resultIndices.map((i) => i + offset);
+    const last = groups[groups.length - 1];
+    if (
+      last &&
+      apiGrouping.columns.every(
+        (id) =>
+          JSON.stringify(last.eqValue[id]) ===
+          JSON.stringify(group.eqValue[id]),
+      )
+    ) {
+      groups[groups.length - 1] = {
+        ...group,
+        resultIndices: last.resultIndices.concat(resultIndices),
+      };
+    } else {
+      groups.push({ ...group, resultIndices });
+    }
+  }
   return {
     columnIds: apiGrouping.columns,
     preprocIds: apiGrouping.preproc ?? [],
-    groups: (apiGrouping.groups ?? []).map(buildGroup),
+    groups,
   };
 }
 

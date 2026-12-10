@@ -62,7 +62,10 @@
       let:items
       let:api
     >
-      <ScrollAndRowHeightHandler {api} />
+      <ScrollAndRowHeightHandler
+        {api}
+        lastRenderedIndex={items[items.length - 1]?.index ?? -1}
+      />
       {#each items as item (item.key)}
         {@const shouldRender = !(
           isPlaceholderRecordRow($displayRowDescriptors[item.index].row) &&

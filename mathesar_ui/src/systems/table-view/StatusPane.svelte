@@ -42,11 +42,22 @@
     selection,
   } = $tabularData);
   $: ({ pagination } = meta);
-  $: ({ leftBound, rightBound } = $pagination);
-  $: ({ totalCount, state, newRecords, persistedNewRecords } = recordsData);
+  $: ({ leftBound } = $pagination);
+  $: ({
+    totalCount,
+    state,
+    newRecords,
+    persistedNewRecords,
+    fetchedRecordRows,
+    nextBatch,
+  } = recordsData);
+  $: batchError = recordsData.error;
   $: recordState = $state;
   $: columnsFetchStatus = columnsDataStore.fetchStatus;
-  $: max = Math.min($totalCount ?? 0, rightBound);
+  $: max = Math.min(
+    $totalCount ?? 0,
+    leftBound + $fetchedRecordRows.length - 1,
+  );
   $: isError =
     $columnsFetchStatus?.state === 'failure' ||
     recordState === States.Error ||
@@ -173,8 +184,18 @@
           title={`Show all matching rows in this grid (up to ${rowBudget.toLocaleString()} rows at this width). Filter a larger result first.`}
           on:click={() => {
             $pagination = new Pagination({ page: 1, size: allRowsLimit });
-          }}>Show all rows</button
+          }}>{$_('show_all_rows')}</button
         >
+      {/if}
+      {#if context === 'page' && $nextBatch === 'error'}
+        <button
+          type="button"
+          title={$batchError}
+          on:click={() => recordsData.loadNextBatch()}
+          >{$_('retry_loading_rows')}</button
+        >
+      {:else if context === 'page' && $nextBatch === 'loading'}
+        <span role="status">{$_('loading_more_rows')}</span>
       {/if}
       <MiniPagination
         bind:pagination={$pagination}
