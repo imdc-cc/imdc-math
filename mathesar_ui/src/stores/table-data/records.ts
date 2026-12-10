@@ -200,6 +200,10 @@ export class RecordsData {
   /** Keys are row selection ids */
   selectableRowsMap: Readable<Map<string, PersistedRecordRow | DraftRecordRow>>;
 
+  readonly nextBatch = writable<'end' | 'ready' | 'loading' | 'error'>('end');
+
+  private generation = 0;
+
   private promise: CancellablePromise<RecordsResponse> | undefined;
 
   // @ts-ignore: https://github.com/centerofci/mathesar/issues/1055
@@ -244,8 +248,6 @@ export class RecordsData {
     this.contextualFilters = contextualFilters;
     this.loadIntrinsicRecordSummaries = loadIntrinsicRecordSummaries;
 
-    void this.fetch();
-
     this.selectableRowsMap = derived(
       [this.fetchedRecordRows, this.newRecords],
       ([fetchedRecordRows, newRecords]) => {
@@ -267,17 +269,29 @@ export class RecordsData {
       });
   }
 
+  async loadNextBatch(): Promise<void> {
+    const state = get(this.nextBatch);
+    if (state !== 'ready' && state !== 'error') return;
+    await this.fetch({ append: true });
+  }
+
   async fetch(
     opts: {
+      append?: boolean;
       clearNewRecords?: boolean;
       setLoadingState?: boolean;
       clearMetaStatuses?: boolean;
     } = {},
   ): Promise<void> {
+    const append = opts.append ?? false;
+    this.generation += 1;
+    const { generation } = this;
+    const previousLength = append ? get(this.fetchedRecordRows).length : 0;
+    this.nextBatch.set(append ? 'loading' : 'end');
     const options = {
-      clearNewRecords: true,
-      setLoadingState: true,
-      clearMetaStatuses: true,
+      clearNewRecords: !append,
+      setLoadingState: !append,
+      clearMetaStatuses: !append,
       ...opts,
     };
 
@@ -297,9 +311,13 @@ export class RecordsData {
     try {
       const params = get(this.meta.recordsRequestParamsData);
 
+      const window = {
+        limit: params.pagination.size,
+        offset: params.pagination.offset + previousLength,
+      };
       const recordsListParams: RecordsListParams = {
         ...this.apiContext,
-        ...params.pagination.recordsRequestParams(),
+        ...window,
         ...params.sorting.recordsRequestParamsIncludingGrouping(
           params.grouping,
         ),
@@ -314,7 +332,7 @@ export class RecordsData {
       const fuzzySearchParams = params.searchFuzzy.getSearchParams();
       const recordSearchParams: RecordsSearchParams = {
         ...this.apiContext,
-        ...params.pagination.recordsRequestParams(),
+        ...window,
         search_params: fuzzySearchParams,
         return_record_summaries: this.loadIntrinsicRecordSummaries,
       };
@@ -324,49 +342,53 @@ export class RecordsData {
         : api.records.list(recordsListParams).run();
 
       const response = await this.promise;
+      if (generation !== this.generation) return;
       const totalCount = response.count || 0;
       const grouping = response.grouping
-        ? buildGrouping(response.grouping)
+        ? buildGrouping(
+            response.grouping,
+            append ? get(this.grouping) : undefined,
+            previousLength,
+          )
         : undefined;
-      if (response.linked_record_summaries) {
-        this.linkedRecordSummaries.setFetchedValuesFromPrimitive(
-          response.linked_record_summaries,
-        );
-      }
-      if (response.joined_record_summaries) {
-        this.joinedRecordSummaries.setFetchedValuesFromPrimitive(
-          response.joined_record_summaries,
-        );
-      }
-      if (response.record_summaries) {
-        this.recordSummaries.reconstruct(
-          Object.entries(response.record_summaries),
-        );
-      }
-      if (response.download_links) {
-        this.fileManifests.setFetchedValuesFromPrimitive(
-          response.download_links,
-        );
-      }
-      this.fetchedRecordRows.set(
-        response.results.map(
-          (apiRecord) =>
-            new PersistedRecordRow({
-              record: apiRecord,
-            }),
-        ),
+      this.linkedRecordSummaries.setFetchedValuesFromPrimitive(
+        response.linked_record_summaries ?? {},
+        append,
+      );
+      this.joinedRecordSummaries.setFetchedValuesFromPrimitive(
+        response.joined_record_summaries ?? {},
+        append,
+      );
+      this.fileManifests.setFetchedValuesFromPrimitive(
+        response.download_links ?? {},
+        append,
+      );
+      const summaries = Object.entries(response.record_summaries ?? {});
+      if (append) this.recordSummaries.setEntries(summaries);
+      else this.recordSummaries.reconstruct(summaries);
+      const rows = response.results.map(
+        (record) => new PersistedRecordRow({ record }),
+      );
+      this.fetchedRecordRows.update((existing) =>
+        append ? existing.concat(rows) : rows,
       );
       this.state.set(States.Done);
       this.grouping.set(grouping);
       this.totalCount.set(totalCount);
       this.error.set(undefined);
+      this.nextBatch.set(
+        rows.length === window.limit && window.offset + rows.length < totalCount
+          ? 'ready'
+          : 'end',
+      );
     } catch (err) {
-      this.state.set(States.Error);
+      if (generation !== this.generation) return;
+      if (append) this.nextBatch.set('error');
+      else this.state.set(States.Error);
       this.error.set(
         err instanceof Error ? err.message : 'Unable to load records',
       );
     }
-    return undefined;
   }
 
   /** @returns the number of selected rows deleted */
@@ -909,6 +931,7 @@ export class RecordsData {
   }
 
   destroy(): void {
+    this.generation += 1;
     this.promise?.cancel();
     this.promise = undefined;
 
